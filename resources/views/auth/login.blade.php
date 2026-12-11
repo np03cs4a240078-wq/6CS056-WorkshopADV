@@ -1,5 +1,6 @@
 <x-layouts.app title="Login">
     <h1>Login</h1>
+    
 
     <form action="{{ route('login') }}" method="POST">
         @csrf
