@@ -1,155 +1,73 @@
 <x-layouts.app title="Students">
-    <h1>Students</h1>
-    <a href="{{ route('students.create') }}" class="btn">Create Student</a>
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Students</h1>
+            <p class="mt-1 text-sm text-gray-600">Manage registered students and search records.</p>
+        </div>
 
-    <div class="form-group" style="margin-top: 15px;">
-        <label for="student-search">Search Students</label>
-        <input
-            type="search"
-            id="student-search"
-            placeholder="Search students..."
-        >
+        <a href="{{ route('students.create') }}"
+           class="inline-flex justify-center items-center px-4 py-2 rounded-md text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 transition">
+            Add Student
+        </a>
     </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="student-table-body">
-            {{-- Students will be loaded using Fetch API --}}
-        </tbody>
-    </table>
+    <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-gray-200">
+            <input
+                type="text"
+                id="student-search"
+                placeholder="Search students by name or email..."
+                class="block w-full sm:max-w-sm rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-xs focus:border-blue-500 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            >
+        </div>
 
-    <div id="student-pagination" style="margin-top: 15px; display: flex; align-items: center; gap: 12px;">
-        <button type="button" id="student-previous" class="btn" disabled>
-            Previous
-        </button>
-        <span id="student-page">
-            Page 1
-        </span>
-        <button type="button" id="student-next" class="btn">
-            Next
-        </button>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[650px] text-left text-sm">
+                <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-xs font-semibold">
+                    <tr>
+                        <th class="px-6 py-3">Name</th>
+                        <th class="px-6 py-3">Email</th>
+                        <th class="px-6 py-3">Phone</th>
+                        <th class="px-6 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="student-table-body" class="divide-y divide-gray-200">
+                    @forelse ($students as $student)
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">{{ $student->name }}</td>
+                            <td class="px-6 py-4 text-gray-700">{{ $student->email }}</td>
+                            <td class="px-6 py-4 text-gray-700 whitespace-nowrap">{{ $student->phone }}</td>
+                            <td class="px-6 py-4 text-right whitespace-nowrap space-x-2">
+                                <a href="{{ route('students.show', $student) }}"
+                                   class="inline-flex items-center px-2.5 py-1.5 rounded-md text-xs font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition">
+                                    View
+                                </a>
+                                <a href="{{ route('students.edit', $student) }}"
+                                   class="inline-flex items-center px-2.5 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 transition">
+                                    Edit
+                                </a>
+                                <x-delete-form :action="route('students.destroy', $student)" />
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-8 text-center text-gray-500">No students found.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div id="pagination-controls" class="px-6 py-4 border-t border-gray-200 flex items-center justify-between gap-4">
+            <button type="button" id="prev-page"
+                    class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition">
+                Previous
+            </button>
+            <span id="page-info" class="text-sm text-gray-600">Page 1</span>
+            <button type="button" id="next-page"
+                    class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition">
+                Next
+            </button>
+        </div>
     </div>
-
-    <script>
-        let currentStudentPage = 1;
-        let lastStudentPage = 1;
-        let studentController = null;
-        let studentSearchTimeout;
-
-        const studentTableBody = document.querySelector('#student-table-body');
-        const studentSearchInput = document.querySelector('#student-search');
-
-        async function loadStudents(page = 1) {
-            if (studentController) {
-                studentController.abort();
-            }
-            studentController = new AbortController();
-
-            const search = studentSearchInput.value.trim();
-            const params = new URLSearchParams({ page });
-            if (search !== '') {
-                params.set('search', search);
-            }
-
-            try {
-                const response = await fetch(`/students/data?${params.toString()}`, {
-                    headers: { 'Accept': 'application/json' },
-                    signal: studentController.signal,
-                });
-
-                if (!response.ok) {
-                    throw new Error(`Server error: ${response.status}`);
-                }
-
-                const data = await response.json();
-
-                studentTableBody.innerHTML = renderStudents(data);
-                currentStudentPage = data.current_page;
-                lastStudentPage = data.last_page;
-                updateStudentPagination(currentStudentPage, lastStudentPage);
-            } catch (error) {
-                if (error.name === 'AbortError') {
-                    return;
-                }
-                console.error('Failed to load students:', error);
-                studentTableBody.innerHTML = '<tr><td colspan="5">Failed to load students. Please try again.</td></tr>';
-            }
-        }
-
-        function renderStudents(data) {
-            if (data.students.length === 0) {
-                return `
-                    <tr>
-                        <td colspan="5">No students found.</td>
-                    </tr>
-                `;
-            }
-
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            let studentTableRows = '';
-
-            data.students.forEach(student => {
-                studentTableRows += `
-                    <tr>
-                        <td>${student.id}</td>
-                        <td>${student.name}</td>
-                        <td>${student.email}</td>
-                        <td>${student.phone}</td>
-                        <td>
-                            <a href="/students/${student.id}">View</a>
-                            <a href="/students/${student.id}/edit">Edit</a>
-                            <form action="/students/${student.id}" method="POST" class="inline-form" onsubmit="return confirm('Are you sure you want to delete this record?')">
-                                <input type="hidden" name="_token" value="${csrfToken}" autocomplete="off">
-                                <input type="hidden" name="_method" value="DELETE">
-                                <button type="submit" class="btn">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                `;
-            });
-
-            return studentTableRows;
-        }
-
-        function updateStudentPagination(currentStudentPage, lastStudentPage) {
-            const previousButton = document.querySelector('#student-previous');
-            const nextButton = document.querySelector('#student-next');
-            const pageLabel = document.querySelector('#student-page');
-
-            previousButton.disabled = currentStudentPage <= 1;
-            nextButton.disabled = currentStudentPage >= lastStudentPage;
-            pageLabel.textContent = `Page ${currentStudentPage} of ${lastStudentPage}`;
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            loadStudents(1);
-        });
-
-        document.querySelector('#student-next').addEventListener('click', function () {
-            if (currentStudentPage < lastStudentPage) {
-                loadStudents(currentStudentPage + 1);
-            }
-        });
-
-        document.querySelector('#student-previous').addEventListener('click', function () {
-            if (currentStudentPage > 1) {
-                loadStudents(currentStudentPage - 1);
-            }
-        });
-
-        studentSearchInput.addEventListener('input', function () {
-            clearTimeout(studentSearchTimeout);
-            studentSearchTimeout = setTimeout(() => {
-                loadStudents(1);
-            }, 300);
-        });
-    </script>
 </x-layouts.app>

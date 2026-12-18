@@ -1,12 +1,29 @@
 <x-layouts.app title="Login">
-    <h1>Login</h1>
-    
+    <div class="w-full max-w-md mx-auto py-4 sm:py-8">
+        <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6 sm:p-8">
+            <div class="mb-6 text-center">
+                <h1 class="text-2xl font-bold text-gray-900">Sign In</h1>
+                <p class="mt-1 text-sm text-gray-600">Access the Training Institute Management System.</p>
+            </div>
 
-    <form action="{{ route('login') }}" method="POST">
-        @csrf
-        <x-form-input name="email" label="Email" type="email" required />
-        <x-form-input name="password" label="Password" type="password" required />
-        <button type="submit" class="btn">Login</button>
-        <a href="{{ route('register') }}">Need an account? Register</a>
-    </form>
+            <form action="{{ route('login') }}" method="POST" class="space-y-5">
+                @csrf
+
+                <x-form-input name="email" label="Email Address" type="email" required autofocus />
+                <x-form-input name="password" label="Password" type="password" required />
+
+                <button type="submit"
+                        class="w-full inline-flex justify-center items-center px-4 py-2 rounded-md text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
+                    Login
+                </button>
+            </form>
+
+            <p class="mt-6 text-center text-sm text-gray-600">
+                Don't have an account?
+                <a href="{{ route('register') }}" class="font-medium text-blue-600 hover:text-blue-700 hover:underline">
+                    Register
+                </a>
+            </p>
+        </div>
+    </div>
 </x-layouts.app>
